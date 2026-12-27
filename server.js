@@ -1094,9 +1094,20 @@ app.get('/api/radio/stream', async (req, res) => {
   }
 });
 
-app.use(express.static(distDir));
+app.use(express.static(distDir, {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+  },
+}));
+
+app.get('/assets/*', (_req, res) => {
+  res.status(404).end('Asset not found');
+});
 
 app.get('*', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.sendFile(path.join(distDir, 'index.html'));
 });
 
