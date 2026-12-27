@@ -69,7 +69,17 @@ export function makeId() {
 }
 
 export function normalizeSentence(input: string): string {
-  return input.trim().replace(/\s+/g, " ");
+  let clean = input.trim().replace(/\s+/g, " ");
+  if (!clean) return "";
+  if (/[.!?]["”’')\]}]*$/.test(clean)) return clean;
+  clean = clean.replace(/[,;:]+$/, "").trim();
+  if (!clean) return "";
+  const isQuestion = /^(who|what|when|where|why|how|is|are|was|were|do|does|did|can|could|would|should|will|have|has|had|am|may|might)\b/i.test(clean);
+  const punct = isQuestion ? "?" : ".";
+  if (clean.length >= MAX_SENTENCE_CHARS) {
+    return `${clean.slice(0, MAX_SENTENCE_CHARS - 1).trimEnd()}${punct}`;
+  }
+  return `${clean}${punct}`;
 }
 
 export function validateSubmission(state: GameState, participantId: string, text: string): string | null {
@@ -80,7 +90,6 @@ export function validateSubmission(state: GameState, participantId: string, text
   if (state.currentSubmissions.some(s => s.authorId === participantId)) return "This player has already submitted this round.";
   const clean = normalizeSentence(text);
   if (!clean) return "Write a quick sentence before submitting.";
-  if (!/[.!?]$/.test(clean)) return "Finish your sentence with ., !, or ?";
   if (clean.length > MAX_SENTENCE_CHARS) return `Keep it snappy — ${MAX_SENTENCE_CHARS} characters or fewer.`;
   return null;
 }

@@ -791,9 +791,17 @@ app.post('/api/rooms/:code/submit', (req, res) => {
   if (room.entries.some((e) => e.authorId === playerId)) {
     return res.status(400).json({ error: 'You already submitted this round.' });
   }
-  const text = cleanText(req.body?.text, MAX_SENTENCE_CHARS);
+  let text = cleanText(req.body?.text, MAX_SENTENCE_CHARS);
   if (!text) return res.status(400).json({ error: 'Write a quick sentence first!' });
-  if (!/[.!?]$/.test(text)) return res.status(400).json({ error: 'End your sentence with ., !, or ?' });
+  if (!/[.!?]["”’')\]}]*$/.test(text)) {
+    text = text.replace(/[,;:]+$/, '').trim();
+    if (!text) return res.status(400).json({ error: 'Write a quick sentence first!' });
+    const isQuestion = /^(who|what|when|where|why|how|is|are|was|were|do|does|did|can|could|would|should|will|have|has|had|am|may|might)\b/i.test(text);
+    const punct = isQuestion ? '?' : '.';
+    text = text.length >= MAX_SENTENCE_CHARS
+      ? `${text.slice(0, MAX_SENTENCE_CHARS - 1).trimEnd()}${punct}`
+      : `${text}${punct}`;
+  }
 
   room.entries.push({
     id: crypto.randomUUID(),
