@@ -1356,6 +1356,91 @@ footer {
   font-weight: 700;
 }
 
+/* Compact Winamp-style Taskbar Radio Player */
+.radio-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.radio-play-btn {
+  width: 22px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  font-size: 9px;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.radio-bar.playing .radio-play-btn {
+  background: #d8f2d8;
+}
+
+.radio-lcd {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #0c140c;
+  color: #5dff6a;
+  box-shadow: var(--bevel-in);
+  padding: 2px 6px;
+  height: 20px;
+  width: 170px;
+  max-width: 24vw;
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  overflow: hidden;
+}
+
+.radio-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #445544;
+  flex-shrink: 0;
+}
+
+.radio-bar.playing .radio-dot {
+  background: #5dff6a;
+  box-shadow: 0 0 5px #5dff6a;
+  animation: blinkStep 1.2s steps(2) infinite;
+}
+
+.radio-track-wrap {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.radio-track {
+  display: inline-block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.radio-track.scroll {
+  max-width: none;
+  overflow: visible;
+  padding-left: 100%;
+  animation: radioMarquee 16s linear infinite;
+}
+
+@keyframes radioMarquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+.taskbar-clock {
+  white-space: nowrap;
+}
+
 /* Keep transcript neatly scrollable once stories grow */
 .manuscript {
   max-height: 210px;
@@ -1495,11 +1580,14 @@ footer {
 @media (max-width: 720px) {
   .taskbar-timer-hint { display: none; }
   .taskbar-timer-track { width: 42px; }
+  .radio-lcd { width: 120px; }
 }
 
 @media (max-width: 560px) {
   .shell { padding: 8px 8px 50px; }
   .room-form-grid, .rule-grid { grid-template-columns: 1fr; }
   .taskbar-timer-track { display: none; }
+  .taskbar-clock { display: none; }
+  .radio-lcd { width: 96px; }
   .floating-timer-win { right: 8px; bottom: 42px; }
 }

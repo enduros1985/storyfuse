@@ -4,6 +4,7 @@ import DialTimer from './components/DialTimer';
 import TieBreakerModal, { type TieCandidate } from './components/TieBreakerModal';
 import ChatBox, { type ChatMessage } from './components/ChatBox';
 import WakeScreen from './components/WakeScreen';
+import RadioBar from './components/RadioBar';
 import {
   addSubmission,
   advanceOrReveal,
@@ -1503,10 +1504,11 @@ export default function App() {
         </div>
 
         <div className="taskbar-tray">
+          <RadioBar serverReady={serverReady} />
           <button className="ghost" style={{ padding: '1px 6px', minHeight: 20, fontSize: 10 }} onClick={toggleMute} aria-label="Toggle sound">
             {muted ? '🔇' : '🔊'}
           </button>
-          <span>{clockText}</span>
+          <span className="taskbar-clock">{clockText}</span>
         </div>
       </div>
     </>

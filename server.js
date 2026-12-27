@@ -991,6 +991,109 @@ app.get('/api/rooms/:code/events', (req, res) => {
   });
 });
 
+// ---------- New Release Underground Radio (Zeno.fm proxy) ----------
+const RADIO_MOUNT = 'reuzn5i4c6cuv';
+const RADIO_STATION = 'New Release Underground Radio';
+const RADIO_STREAM_URL = `https://stream.zeno.fm/${RADIO_MOUNT}`;
+const RADIO_META_URL = `https://api.zeno.fm/mounts/metadata/subscribe/${RADIO_MOUNT}`;
+
+let radioMetaCache = {
+  station: RADIO_STATION,
+  nowPlaying: RADIO_STATION,
+  updatedAt: 0,
+};
+let radioMetaInflight = null;
+
+async function fetchZenoNowPlaying() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    const upstream = await fetch(RADIO_META_URL, {
+      headers: { Accept: 'text/event-stream' },
+      signal: ctrl.signal,
+    });
+    if (!upstream.ok || !upstream.body) return radioMetaCache;
+    const reader = upstream.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        try {
+          const parsed = JSON.parse(line.slice(5).trim());
+          const title = typeof parsed?.streamTitle === 'string' ? parsed.streamTitle.trim() : '';
+          if (title) {
+            radioMetaCache = {
+              station: RADIO_STATION,
+              nowPlaying: title,
+              updatedAt: Date.now(),
+            };
+            ctrl.abort();
+            return radioMetaCache;
+          }
+        } catch {
+          // Ignore malformed keepalive chunks
+        }
+      }
+    }
+  } catch {
+    // AbortError or transient upstream error; keep last known title
+  } finally {
+    clearTimeout(timer);
+  }
+  return radioMetaCache;
+}
+
+app.get('/api/radio/nowplaying', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (Date.now() - radioMetaCache.updatedAt < 15000 && radioMetaCache.updatedAt > 0) {
+    return res.json(radioMetaCache);
+  }
+  if (!radioMetaInflight) {
+    radioMetaInflight = fetchZenoNowPlaying().finally(() => {
+      radioMetaInflight = null;
+    });
+  }
+  const data = await radioMetaInflight;
+  res.json(data);
+});
+
+app.get('/api/radio/stream', async (req, res) => {
+  const ctrl = new AbortController();
+  req.on('close', () => ctrl.abort());
+  try {
+    const upstream = await fetch(RADIO_STREAM_URL, {
+      redirect: 'follow',
+      headers: { 'Icy-MetaData': '0' },
+      signal: ctrl.signal,
+    });
+    if (!upstream.ok || !upstream.body) {
+      if (!res.headersSent) res.status(502).end('Radio stream unavailable');
+      return;
+    }
+    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'audio/mpeg');
+    res.setHeader('Cache-Control', 'no-store, no-transform');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.flushHeaders?.();
+
+    const reader = upstream.body.getReader();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done || req.destroyed) break;
+      res.write(Buffer.from(value));
+    }
+    if (!res.writableEnded) res.end();
+  } catch {
+    if (!res.headersSent) res.status(502).end('Radio stream unavailable');
+    else if (!res.writableEnded) res.end();
+  }
+});
+
 app.use(express.static(distDir));
 
 app.get('*', (_req, res) => {
