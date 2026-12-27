@@ -762,7 +762,18 @@ export default function App() {
                 <div className="room-form-grid">
                   <div>
                     <label className="field-label">Your nickname</label>
-                    <input value={callsign} onChange={(e) => setCallsign(e.target.value)} placeholder="Player 1" maxLength={30} />
+                    <input
+                      value={callsign}
+                      onChange={(e) => setCallsign(e.target.value)}
+                      placeholder="Player 1"
+                      maxLength={30}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !busy) {
+                          e.preventDefault();
+                          handleCreateRoom();
+                        }
+                      }}
+                    />
                   </div>
                   <div>
                     <label className="field-label">Visibility</label>
@@ -801,7 +812,19 @@ export default function App() {
                   </select>
                 </div>
                 <label className="field-label">Your nickname</label>
-                <input value={callsign} onChange={(e) => setCallsign(e.target.value)} placeholder="Guest" maxLength={30} style={{ marginBottom: 8 }} />
+                <input
+                  value={callsign}
+                  onChange={(e) => setCallsign(e.target.value)}
+                  placeholder="Guest"
+                  maxLength={30}
+                  style={{ marginBottom: 8 }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !busy && joinCode.length === 6) {
+                      e.preventDefault();
+                      handleJoinRoom(joinCode);
+                    }
+                  }}
+                />
                 <label className="field-label">6-character room code</label>
                 <div className="join-row">
                   <input
@@ -957,9 +980,18 @@ export default function App() {
                         placeholder="Make it funny, weird, or unexpected!"
                         maxLength={MAX_SENTENCE_CHARS}
                         rows={2}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey && !busy && liveSentence.trim()) {
+                            e.preventDefault();
+                            runLiveAction(async () => {
+                              await submitLiveSentence(liveRoom.code, playerId!, liveSentence);
+                              setLiveSentence('');
+                            }, sfx.transmit);
+                          }
+                        }}
                       />
                       <div className="form-foot">
-                        <span>{liveSentence.length}/{MAX_SENTENCE_CHARS} · End with ., !, or ?</span>
+                        <span>{liveSentence.length}/{MAX_SENTENCE_CHARS} · Enter to submit</span>
                         <button
                           className="primary"
                           disabled={busy || !liveSentence.trim()}
@@ -1236,9 +1268,23 @@ export default function App() {
                     {game.participants.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.role}</option>)}
                   </select>
                   <label className="field-label">Your short, witty sentence</label>
-                  <textarea value={sentence} onChange={(e) => setSentence(e.target.value)} placeholder="Make it funny, weird, or unexpected!" maxLength={MAX_SENTENCE_CHARS} rows={2} />
+                  <textarea
+                    value={sentence}
+                    onChange={(e) => setSentence(e.target.value)}
+                    placeholder="Make it funny, weird, or unexpected!"
+                    maxLength={MAX_SENTENCE_CHARS}
+                    rows={2}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && sentence.trim()) {
+                        e.preventDefault();
+                        updateDemo((s) => addSubmission(s, selectedId, sentence));
+                        setSentence('');
+                        sfx.transmit();
+                      }
+                    }}
+                  />
                   <div className="form-foot">
-                    <span>{sentence.length}/{MAX_SENTENCE_CHARS} · End with ., !, or ?</span>
+                    <span>{sentence.length}/{MAX_SENTENCE_CHARS} · Enter to submit</span>
                     <button className="primary" onClick={() => { updateDemo((s) => addSubmission(s, selectedId, sentence)); setSentence(''); sfx.transmit(); }} disabled={!sentence.trim()}>
                       Submit line ↗
                     </button>
