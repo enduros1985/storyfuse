@@ -8,6 +8,7 @@ interface DialTimerProps {
   label?: string;
   subtext?: string;
   floating?: boolean;
+  variant?: 'dial' | 'floating' | 'taskbar';
   onExpire?: () => void;
 }
 
@@ -18,6 +19,7 @@ export default function DialTimer({
   label = 'TIME',
   subtext = '-1 pt on timeout',
   floating = false,
+  variant,
   onExpire,
 }: DialTimerProps) {
   const [remaining, setRemaining] = useState(totalSeconds);
@@ -80,7 +82,28 @@ export default function DialTimer({
     </div>
   );
 
-  if (!floating) return gauge;
+  const mode = variant ?? (floating ? 'floating' : 'dial');
+
+  if (mode === 'taskbar') {
+    const pct = Math.round(ratio * 100);
+    return (
+      <div
+        className={`taskbar-timer ${urgent ? 'urgent' : ''}`}
+        role="timer"
+        aria-live="polite"
+        title={subtext}
+      >
+        <span className="taskbar-timer-badge">{active ? label : 'READY'}</span>
+        <strong className="taskbar-timer-secs">{ss}s</strong>
+        <span className="taskbar-timer-track" aria-hidden="true">
+          <span className="taskbar-timer-fill" style={{ width: `${pct}%` }} />
+        </span>
+        <small className="taskbar-timer-hint">{urgent ? 'HURRY!' : subtext}</small>
+      </div>
+    );
+  }
+
+  if (mode === 'dial') return gauge;
 
   return (
     <div className={`floating-timer-win ${urgent ? 'urgent' : ''}`} role="timer" aria-live="polite">

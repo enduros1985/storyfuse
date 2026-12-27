@@ -627,7 +627,7 @@ export default function App() {
     <>
       <SignalBackdrop phase="lobby" pulseKey={0} />
 
-      <main className="shell">
+      <main className="shell" data-screen={screen}>
         <header className="topbar">
           <div className="topbar-titlebar">
             <div className="brand" onClick={() => setScreen('home')}>
@@ -642,7 +642,7 @@ export default function App() {
             <span className="freq-pill">
               <span className="live-dot" />
               {screen === 'online' && liveRoom
-                ? `ROOM ${liveRoom.code}`
+                ? 'LIVE'
                 : screen === 'demo'
                   ? 'VS AI BOTS'
                   : 'READY'}
@@ -861,7 +861,7 @@ export default function App() {
                   <span>{liveRoom.writeSeconds}s write · {liveRoom.voteSeconds}s vote · -1 pt timeout</span>
                 </div>
                 <div className="manuscript">
-                  <div className="manuscript-head"><span>transcript.txt</span><span>{liveRoom.story.length + 1} lines</span></div>
+                  <div className="manuscript-head"><span>transcript.txt</span><span>{liveRoom.story.length + 1} {liveRoom.story.length + 1 === 1 ? 'line' : 'lines'}</span></div>
                   <div className="manuscript-line opening"><span className="ln">00</span><span>{liveRoom.openingLine}</span></div>
                   {liveRoom.story.map((line, i) => (
                     <div className="manuscript-line" key={line.id}>
@@ -1162,7 +1162,7 @@ export default function App() {
                   <span>{game.secondsPerPhase}s write · {VOTE_SECONDS}s vote · -1 pt timeout</span>
                 </div>
                 <div className="manuscript">
-                  <div className="manuscript-head"><span>transcript.txt</span><span>{game.story.length + 1} lines</span></div>
+                  <div className="manuscript-head"><span>transcript.txt</span><span>{game.story.length + 1} {game.story.length + 1 === 1 ? 'line' : 'lines'}</span></div>
                   <div className="manuscript-line opening"><span className="ln">00</span><span>{game.openingLine}</span></div>
                   {game.story.map((s, i) => (
                     <div className="manuscript-line" key={s.id}>
@@ -1457,48 +1457,51 @@ export default function App() {
         <TieBreakerModal candidates={tieState.candidates} winnerId={tieState.winnerId} onDone={() => setTieState(null)} />
       )}
 
-      {screen === 'demo' && (game.phase === 'writing' || game.phase === 'voting' || game.phase === 'results') && (
-        <DialTimer
-          floating
-          deadlineMs={demoDeadlineMs}
-          totalSeconds={
-            game.phase === 'results'
-              ? RESULTS_SECONDS
-              : game.phase === 'voting'
-                ? VOTE_SECONDS
-                : game.secondsPerPhase
-          }
-          active
-          label={game.phase === 'results' ? 'NEXT' : game.phase === 'voting' ? 'VOTE' : 'WRITE'}
-          subtext={game.phase === 'results' ? 'auto-advances' : '-1 pt on timeout'}
-          onExpire={handleDemoTimeout}
-        />
-      )}
-
-      {screen === 'online' && liveRoom && (liveRoom.phase === 'writing' || liveRoom.phase === 'voting' || liveRoom.phase === 'results') && (
-        <DialTimer
-          floating
-          deadlineMs={liveRoom.deadlineMs}
-          totalSeconds={
-            liveRoom.phase === 'results'
-              ? RESULTS_SECONDS
-              : liveRoom.phase === 'voting'
-                ? liveRoom.voteSeconds
-                : liveRoom.writeSeconds
-          }
-          active
-          label={liveRoom.phase === 'results' ? 'NEXT' : liveRoom.phase === 'voting' ? 'VOTE' : 'WRITE'}
-          subtext={liveRoom.phase === 'results' ? 'auto-advances' : '-1 pt on timeout'}
-        />
-      )}
-
       <div className="win95-taskbar" role="toolbar" aria-label="Windows 95 Taskbar">
         <div className="taskbar-left">
           <button className="start-btn" onClick={() => setScreen('home')}>🪟 Start</button>
           <span className="task-item">
-            {screen === 'online' && liveRoom ? `Room ${liveRoom.code}` : screen === 'demo' ? 'Vs AI Bots' : 'StoryFuse 95'}
+            {screen === 'online' && liveRoom ? 'Live Game' : screen === 'demo' ? 'Vs AI Bots' : 'StoryFuse 95'}
           </span>
         </div>
+
+        <div className="taskbar-center">
+          {screen === 'demo' && (game.phase === 'writing' || game.phase === 'voting' || game.phase === 'results') && (
+            <DialTimer
+              variant="taskbar"
+              deadlineMs={demoDeadlineMs}
+              totalSeconds={
+                game.phase === 'results'
+                  ? RESULTS_SECONDS
+                  : game.phase === 'voting'
+                    ? VOTE_SECONDS
+                    : game.secondsPerPhase
+              }
+              active
+              label={game.phase === 'results' ? 'NEXT' : game.phase === 'voting' ? 'VOTE' : 'WRITE'}
+              subtext={game.phase === 'results' ? 'auto-next' : '-1 pt timeout'}
+              onExpire={handleDemoTimeout}
+            />
+          )}
+
+          {screen === 'online' && liveRoom && (liveRoom.phase === 'writing' || liveRoom.phase === 'voting' || liveRoom.phase === 'results') && (
+            <DialTimer
+              variant="taskbar"
+              deadlineMs={liveRoom.deadlineMs}
+              totalSeconds={
+                liveRoom.phase === 'results'
+                  ? RESULTS_SECONDS
+                  : liveRoom.phase === 'voting'
+                    ? liveRoom.voteSeconds
+                    : liveRoom.writeSeconds
+              }
+              active
+              label={liveRoom.phase === 'results' ? 'NEXT' : liveRoom.phase === 'voting' ? 'VOTE' : 'WRITE'}
+              subtext={liveRoom.phase === 'results' ? 'auto-next' : '-1 pt timeout'}
+            />
+          )}
+        </div>
+
         <div className="taskbar-tray">
           <button className="ghost" style={{ padding: '1px 6px', minHeight: 20, fontSize: 10 }} onClick={toggleMute} aria-label="Toggle sound">
             {muted ? '🔇' : '🔊'}
