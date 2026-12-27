@@ -67,6 +67,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [muted, setMutedState] = useState(isMuted());
   const [showRules, setShowRules] = useState(false);
+  const [sideTab, setSideTab] = useState<'chat' | 'info'>('chat');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -1109,7 +1110,27 @@ export default function App() {
               )}
             </div>
 
-            <aside className="side-col">
+            <aside className="side-col" data-tab={sideTab}>
+              <div className="side-tabs" role="tablist" aria-label="Sidebar view">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sideTab === 'chat'}
+                  className={sideTab === 'chat' ? 'active' : ''}
+                  onClick={() => setSideTab('chat')}
+                >
+                  Chat ({liveRoom.chat?.length ?? 0})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sideTab === 'info'}
+                  className={sideTab === 'info' ? 'active' : ''}
+                  onClick={() => setSideTab('info')}
+                >
+                  Room / Invite
+                </button>
+              </div>
               <ChatBox
                 messages={liveRoom.chat || []}
                 onSend={(text) => {
@@ -1119,24 +1140,26 @@ export default function App() {
                   );
                 }}
               />
-              <div className="panel">
-                <div className="panel-head"><h2>Room Info</h2></div>
-                <div className="stat-row"><strong>{liveRoom.members.filter((m) => m.role === 'player').length}/{MAX_PLAYERS}</strong><span>Players</span></div>
-                <div className="stat-row"><strong>{liveRoom.members.filter((m) => m.role === 'spectator').length}</strong><span>Spectators</span></div>
-                <div className="stat-row"><strong>{liveRoom.maxRounds}</strong><span>Rounds</span></div>
-              </div>
-              <div className="panel">
-                <div className="panel-head"><h2>Notice</h2></div>
-                <p className="notice-text">{liveRoom.notice}</p>
-              </div>
-              <div className="panel">
-                <div className="panel-head"><h2>Invite Friends</h2></div>
-                <p className="hint" style={{ margin: '0 0 8px' }}>No login required — just share:</p>
-                <div style={{ display: 'grid', gap: 6 }}>
-                  <button className="primary" onClick={() => copyText(liveInviteUrl, 'link')}>
-                    {copiedLink ? 'Link copied ✓' : 'Copy direct link'}
-                  </button>
-                  <button className="secondary" onClick={handleLeaveRoom}>Leave room</button>
+              <div className="side-info-group">
+                <div className="panel">
+                  <div className="panel-head"><h2>Room Info</h2></div>
+                  <div className="stat-row"><strong>{liveRoom.members.filter((m) => m.role === 'player').length}/{MAX_PLAYERS}</strong><span>Players</span></div>
+                  <div className="stat-row"><strong>{liveRoom.members.filter((m) => m.role === 'spectator').length}</strong><span>Spectators</span></div>
+                  <div className="stat-row"><strong>{liveRoom.maxRounds}</strong><span>Rounds</span></div>
+                </div>
+                <div className="panel">
+                  <div className="panel-head"><h2>Notice</h2></div>
+                  <p className="notice-text">{liveRoom.notice}</p>
+                </div>
+                <div className="panel">
+                  <div className="panel-head"><h2>Invite Friends</h2></div>
+                  <p className="hint" style={{ margin: '0 0 8px' }}>No login required — just share:</p>
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    <button className="primary" onClick={() => copyText(liveInviteUrl, 'link')}>
+                      {copiedLink ? 'Link copied ✓' : 'Copy direct link'}
+                    </button>
+                    <button className="secondary" onClick={handleLeaveRoom}>Leave room</button>
+                  </div>
                 </div>
               </div>
             </aside>
@@ -1365,23 +1388,45 @@ export default function App() {
               )}
             </div>
 
-            <aside className="side-col">
+            <aside className="side-col" data-tab={sideTab}>
+              <div className="side-tabs" role="tablist" aria-label="Sidebar view">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sideTab === 'chat'}
+                  className={sideTab === 'chat' ? 'active' : ''}
+                  onClick={() => setSideTab('chat')}
+                >
+                  Chat ({demoChat.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sideTab === 'info'}
+                  className={sideTab === 'info' ? 'active' : ''}
+                  onClick={() => setSideTab('info')}
+                >
+                  Status
+                </button>
+              </div>
               <ChatBox
                 messages={demoChat}
                 onSend={sendDemoChat}
                 title="chat.exe — Bot Chaos"
               />
-              <div className="panel">
-                <div className="panel-head"><h2>Status</h2></div>
-                <div className="stat-row"><strong>{game.participants.filter((p) => p.role === 'player').length}/{MAX_PLAYERS}</strong><span>Players</span></div>
-                <div className="stat-row"><strong>{game.maxRounds}</strong><span>Rounds</span></div>
-              </div>
-              <div className="panel">
-                <div className="panel-head"><h2>Notice</h2></div>
-                <p className="notice-text">{game.notice}</p>
-              </div>
-              <div className="panel">
-                <button className="ghost" style={{ width: '100%' }} onClick={() => setScreen('home')}>← Exit</button>
+              <div className="side-info-group">
+                <div className="panel">
+                  <div className="panel-head"><h2>Status</h2></div>
+                  <div className="stat-row"><strong>{game.participants.filter((p) => p.role === 'player').length}/{MAX_PLAYERS}</strong><span>Players</span></div>
+                  <div className="stat-row"><strong>{game.maxRounds}</strong><span>Rounds</span></div>
+                </div>
+                <div className="panel">
+                  <div className="panel-head"><h2>Notice</h2></div>
+                  <p className="notice-text">{game.notice}</p>
+                </div>
+                <div className="panel">
+                  <button className="ghost" style={{ width: '100%' }} onClick={() => setScreen('home')}>← Exit</button>
+                </div>
               </div>
             </aside>
           </section>
@@ -1464,6 +1509,15 @@ export default function App() {
           <span className="task-item">
             {screen === 'online' && liveRoom ? 'Live Game' : screen === 'demo' ? 'Vs AI Bots' : 'StoryFuse 95'}
           </span>
+          {(screen === 'online' || screen === 'demo') && (
+            <button
+              className="ghost taskbar-rules-btn"
+              onClick={() => setShowRules((v) => !v)}
+              title="Toggle Rules"
+            >
+              Rules
+            </button>
+          )}
         </div>
 
         <div className="taskbar-center">

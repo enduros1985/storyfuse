@@ -1441,29 +1441,56 @@ footer {
   white-space: nowrap;
 }
 
+/* Sidebar tabs & taskbar Rules button (only visible on short viewports) */
+.side-tabs,
+.taskbar-rules-btn {
+  display: none;
+}
+
+.side-info-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 /* Keep transcript neatly scrollable once stories grow */
 .manuscript {
   max-height: 210px;
   overflow-y: auto;
 }
 
-/* Compact short-viewport layout (Discord Activity iframes, split-screen, landscape mobile) */
+/* Ultra-compact short-viewport layout (Discord Activity iframes, split-screen, landscape mobile) */
 @media (max-height: 620px) {
   .desktop-icons {
     display: none;
   }
 
   .shell {
-    padding: 6px 10px 44px;
+    padding: 4px 8px 42px;
   }
 
   .shell[data-screen='online'],
   .shell[data-screen='demo'] {
     height: calc(100vh - 36px);
-    padding: 6px 8px 6px;
+    padding: 4px 6px 4px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  /* Drop the topbar during active gameplay to reclaim ~44px of vertical height */
+  .shell[data-screen='online'] .topbar,
+  .shell[data-screen='demo'] .topbar {
+    display: none;
+  }
+
+  .shell[data-screen='online'] .taskbar-rules-btn,
+  .shell[data-screen='demo'] .taskbar-rules-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    min-height: 24px;
+    font-size: 11px;
   }
 
   .topbar {
@@ -1496,17 +1523,66 @@ footer {
     flex: 1;
     min-height: 0;
     align-items: stretch;
-    gap: 8px;
+    gap: 6px;
   }
 
   .shell[data-screen='online'] .main-col,
-  .shell[data-screen='demo'] .main-col,
+  .shell[data-screen='demo'] .main-col {
+    min-height: 0;
+    overflow-y: auto;
+    gap: 6px;
+    padding-right: 2px;
+  }
+
   .shell[data-screen='online'] .side-col,
   .shell[data-screen='demo'] .side-col {
     min-height: 0;
+    overflow: hidden;
+    gap: 4px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .side-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .side-tabs button {
+    padding: 3px 6px;
+    min-height: 24px;
+    font-size: 11px;
+  }
+
+  .side-tabs button.active {
+    background: var(--win-navy);
+    color: #ffffff;
+    box-shadow: var(--bevel-in);
+  }
+
+  .side-col[data-tab='chat'] .side-info-group {
+    display: none;
+  }
+
+  .side-col[data-tab='info'] .chat-panel {
+    display: none;
+  }
+
+  .side-col[data-tab='info'] .side-info-group {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    gap: 8px;
+    gap: 6px;
     padding-right: 2px;
+  }
+
+  .side-col[data-tab='chat'] .chat-panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .panel {
@@ -1514,56 +1590,56 @@ footer {
   }
 
   .panel-head {
-    padding: 3px 7px;
-    margin-bottom: 5px;
+    padding: 2px 6px;
+    margin-bottom: 4px;
   }
 
   .panel-head h2 {
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .progress-rail {
-    margin: 4px 0 3px;
+    margin: 2px 0;
+    padding: 2px;
   }
 
   .progress-seg {
-    height: 8px;
+    height: 6px;
   }
 
   .round-meta {
-    font-size: 10px;
+    font-size: 9px;
   }
 
   .manuscript {
-    margin-top: 5px;
-    padding: 6px 8px;
-    max-height: 86px;
+    margin-top: 3px;
+    padding: 4px 7px;
+    max-height: 70px;
     overflow-y: auto;
   }
 
   .manuscript-head {
-    padding-bottom: 3px;
-    margin-bottom: 4px;
-    font-size: 10px;
+    padding-bottom: 2px;
+    margin-bottom: 3px;
+    font-size: 9px;
   }
 
   .manuscript-line {
-    font-size: 13px;
-    line-height: 1.3;
-    padding: 2px 0;
-  }
-
-  .chat-panel {
-    flex: 1;
-    min-height: 150px;
+    font-size: 12px;
+    line-height: 1.25;
+    padding: 1px 0;
   }
 
   .chat-feed {
     flex: 1;
     height: auto;
-    min-height: 72px;
-    padding: 6px;
-    margin-bottom: 5px;
+    min-height: 0;
+    padding: 5px;
+    margin-bottom: 4px;
+  }
+
+  .chat-input-row {
+    flex-shrink: 0;
   }
 
   .shell[data-screen='online'] footer,
