@@ -1,6 +1,13 @@
 export type Role = "player" | "spectator";
 export type Phase = "lobby" | "writing" | "voting" | "results" | "reveal" | "finished";
 
+export const MAX_PLAYERS = 6;
+export const TURN_SECONDS = 20;
+export const VOTE_SECONDS = 30;
+export const RESULTS_SECONDS = 60;
+export const MAX_SENTENCE_CHARS = 140;
+export const TIMEOUT_PENALTY = 1;
+
 export interface Participant {
   id: string;
   name: string;
@@ -32,28 +39,29 @@ export interface GameState {
   rounds: Round[];
   currentSubmissions: Submission[];
   currentVotes: Record<string, string>;
+  penalties: Record<string, number>;
   story: Submission[];
   notice: string;
 }
 
 export const initialGame: GameState = {
-  title: "The Midnight Signal",
+  title: "StoryFuse 95",
   phase: "lobby",
   roundNumber: 1,
-  maxRounds: 8,
-  secondsPerPhase: 60,
-  openingLine: "The strange signal arrived at exactly midnight.",
+  maxRounds: 6,
+  secondsPerPhase: TURN_SECONDS,
+  openingLine: "The strange signal arrived at midnight asking for our Wi-Fi password.",
   participants: [
-    { id: "p1", name: "Raven", role: "player" },
+    { id: "p1", name: "Player 1", role: "player" },
     { id: "p2", name: "Byte", role: "player" },
     { id: "p3", name: "Moth", role: "player" },
-    { id: "s1", name: "Observer", role: "spectator" }
   ],
   rounds: [],
   currentSubmissions: [],
   currentVotes: {},
+  penalties: {},
   story: [],
-  notice: "Add players or spectators, then start the first round."
+  notice: "Up to 6 players. 20s per turn — miss the buzzer and lose 1 pt!"
 };
 
 export function makeId() {
@@ -71,9 +79,9 @@ export function validateSubmission(state: GameState, participantId: string, text
   if (state.phase !== "writing") return "The writing phase is closed.";
   if (state.currentSubmissions.some(s => s.authorId === participantId)) return "This player has already submitted this round.";
   const clean = normalizeSentence(text);
-  if (!clean) return "Write a sentence before submitting.";
-  if (/[.!?]$/.test(clean) === false) return "Finish your sentence with ., !, or ?";
-  if (clean.length > 220) return "Keep the sentence to 220 characters or fewer.";
+  if (!clean) return "Write a quick sentence before submitting.";
+  if (!/[.!?]$/.test(clean)) return "Finish your sentence with ., !, or ?";
+  if (clean.length > MAX_SENTENCE_CHARS) return `Keep it snappy — ${MAX_SENTENCE_CHARS} characters or fewer.`;
   return null;
 }
 
@@ -86,22 +94,33 @@ export function addSubmission(state: GameState, participantId: string, text: str
     currentSubmissions: [...state.currentSubmissions, {
       id: makeId(), authorId: participantId, text: clean, votes: 0, winning: false
     }],
-    notice: "Sentence submitted privately. Your identity stays hidden until the final reveal."
+    notice: "Sentence submitted! Your identity stays hidden until the finale."
+  };
+}
+
+export function applyTimeoutPenalty(state: GameState, participantId: string): GameState {
+  const p = state.participants.find((x) => x.id === participantId);
+  if (!p || p.role !== "player") return state;
+  const prev = state.penalties[participantId] ?? 0;
+  return {
+    ...state,
+    penalties: { ...state.penalties, [participantId]: prev + TIMEOUT_PENALTY },
+    notice: `TIME UP! ${p.name} missed the ${state.secondsPerPhase}s buzzer (-${TIMEOUT_PENALTY} pt).`
   };
 }
 
 export function closeWriting(state: GameState): GameState {
   if (state.currentSubmissions.length < 2) {
-    return { ...state, notice: "At least two sentences are needed to start voting in this prototype." };
+    return { ...state, notice: "At least two sentences are needed to start voting." };
   }
-  return { ...state, phase: "voting", notice: "Submissions are locked. Voting is now open." };
+  return { ...state, phase: "voting", notice: "Submissions locked! Cast your vote." };
 }
 
 export function castVote(state: GameState, voterId: string, submissionId: string): GameState {
   if (state.phase !== "voting") return { ...state, notice: "Voting is not open." };
   const voter = state.participants.find(p => p.id === voterId);
-  if (!voter) return { ...state, notice: "Choose a participant or spectator identity." };
-  if (state.currentVotes[voterId]) return { ...state, notice: "This participant has already voted." };
+  if (!voter) return { ...state, notice: "Choose a participant identity." };
+  if (state.currentVotes[voterId]) return { ...state, notice: "Already voted this round." };
   const target = state.currentSubmissions.find(s => s.id === submissionId);
   if (!target) return { ...state, notice: "That submission could not be found." };
   if (voter.role === "player" && target.authorId === voterId) {
@@ -114,7 +133,7 @@ export function castVote(state: GameState, voterId: string, submissionId: string
     ...state,
     currentSubmissions: submissions,
     currentVotes: { ...state.currentVotes, [voterId]: submissionId },
-    notice: "Vote recorded. All votes remain anonymous."
+    notice: "Vote recorded anonymously."
   };
 }
 
@@ -124,25 +143,28 @@ export function closeVoting(state: GameState): GameState {
     return { ...state, notice: "At least one vote is required to resolve this round." };
   }
   const high = Math.max(...state.currentSubmissions.map(s => s.votes));
-  const winners = state.currentSubmissions.filter(s => s.votes === high && high > 0);
-  const marked = state.currentSubmissions.map(s => ({ ...s, winning: winners.some(w => w.id === s.id) }));
+  const tied = state.currentSubmissions.filter(s => s.votes === high && high > 0);
+  const chosen = tied[Math.floor(Math.random() * tied.length)];
+  const marked = state.currentSubmissions.map(s => ({ ...s, winning: s.id === chosen.id }));
   const round: Round = {
     number: state.roundNumber,
     submissions: marked,
-    winnerIds: winners.map(w => w.id)
+    winnerIds: [chosen.id]
   };
   return {
     ...state,
     phase: "results",
     currentSubmissions: marked,
     rounds: [...state.rounds, round],
-    notice: winners.length > 1 ? "The round is tied. All tied sentences advance." : "Voting is closed. The winning sentence advances."
+    notice: tied.length > 1
+      ? `Tie (${tied.length} entries)! Random tie-breaker picked one winner.`
+      : "Voting closed! The winning sentence advances."
   };
 }
 
 export function advanceOrReveal(state: GameState): GameState {
-  const winners = state.currentSubmissions.filter(s => s.winning);
-  const newStory = [...state.story, ...winners];
+  const winner = state.currentSubmissions.find(s => s.winning);
+  const newStory = winner ? [...state.story, winner] : state.story;
   if (state.roundNumber >= state.maxRounds) {
     return { ...state, story: newStory, phase: "reveal", notice: "The story is complete. Time to reveal the authors!" };
   }
@@ -153,17 +175,19 @@ export function advanceOrReveal(state: GameState): GameState {
     phase: "writing",
     currentSubmissions: [],
     currentVotes: {},
-    notice: "Next round! Every player may contribute one new sentence."
+    notice: `Round ${state.roundNumber + 1}! You have ${state.secondsPerPhase}s — be quick & witty!`
   };
 }
 
 export function finishReveal(state: GameState): GameState {
-  return { ...state, phase: "finished", notice: "StoryFuse story complete. Share the story with your server!" };
+  return { ...state, phase: "finished", notice: "StoryFuse 95 complete!" };
 }
 
 export function getScores(state: GameState): Record<string, number> {
   const scores: Record<string, number> = {};
-  state.participants.filter(p => p.role === "player").forEach(p => scores[p.id] = 0);
+  state.participants.filter(p => p.role === "player").forEach(p => {
+    scores[p.id] = -(state.penalties[p.id] ?? 0);
+  });
   state.rounds.forEach(round => {
     round.submissions.filter(s => s.winning).forEach(s => {
       scores[s.authorId] = (scores[s.authorId] ?? 0) + 3;
