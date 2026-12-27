@@ -1267,6 +1267,16 @@ footer {
   color: var(--win-muted);
 }
 
+.wake-disclaimer {
+  margin: 10px 0 0;
+  padding: 7px 9px;
+  background: #ffffe1;
+  color: #000000;
+  box-shadow: var(--bevel-in);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 /* Inline Windows 95 Taskbar Countdown Timer */
 .taskbar-center {
   flex: 1;

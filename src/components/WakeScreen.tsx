@@ -54,8 +54,12 @@ export default function WakeScreen({ elapsedSec, onPlayOffline }: WakeScreenProp
 
           <div className="wake-meta">
             <span>Elapsed: {elapsedSec}s</span>
-            <span>Free servers sleep after 15m idle (~30–60s)</span>
+            <span>Connecting...</span>
           </div>
+
+          <p className="wake-disclaimer">
+            <strong>Heads up:</strong> StoryFuse 95 is completely free to play! Because it runs on a free server, it may take 30–60 seconds to spin up if nobody has played recently.
+          </p>
 
           <div className="button-row" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
             <button className="amber" onClick={onPlayOffline}>
