@@ -3,6 +3,7 @@ import SignalBackdrop from './components/SignalBackdrop';
 import DialTimer from './components/DialTimer';
 import TieBreakerModal, { type TieCandidate } from './components/TieBreakerModal';
 import ChatBox, { type ChatMessage } from './components/ChatBox';
+import WakeScreen from './components/WakeScreen';
 import {
   addSubmission,
   advanceOrReveal,
@@ -89,8 +90,63 @@ export default function App() {
   const [hostDraft, setHostDraft] = useState('');
   const [discordStatus, setDiscordStatus] = useState<DiscordStatus>({ configured: false, clientId: null });
   const [discordUser, setDiscordUser] = useState<DiscordProfile | null>(null);
+  const [serverReady, setServerReady] = useState(false);
+  const [showWake, setShowWake] = useState(false);
+  const [wakeElapsed, setWakeElapsed] = useState(0);
+  const [wakeDismissed, setWakeDismissed] = useState(false);
 
+  // Wake-up ping for Render free tier (only shows splash if /health takes > 450ms)
   useEffect(() => {
+    let cancelled = false;
+    let resolved = false;
+    let retryId: number | null = null;
+
+    const showTimer = window.setTimeout(() => {
+      if (!cancelled && !resolved) setShowWake(true);
+    }, 450);
+
+    const ping = async () => {
+      if (cancelled || resolved) return;
+      const ctrl = new AbortController();
+      const timeoutId = window.setTimeout(() => ctrl.abort(), 8000);
+      try {
+        const res = await fetch('/health', { cache: 'no-store', signal: ctrl.signal });
+        if (res.ok && !cancelled) {
+          resolved = true;
+          window.clearTimeout(showTimer);
+          setServerReady(true);
+          setShowWake(false);
+          return;
+        }
+      } catch {
+        // Server still spinning up; retry shortly
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+      if (!cancelled && !resolved) {
+        retryId = window.setTimeout(ping, 3000);
+      }
+    };
+
+    ping();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(showTimer);
+      if (retryId !== null) window.clearTimeout(retryId);
+    };
+  }, []);
+
+  // Increment elapsed counter while the wake dialog is visible
+  useEffect(() => {
+    if (!showWake || serverReady) return;
+    const id = window.setInterval(() => setWakeElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [showWake, serverReady]);
+
+  // Check Discord OAuth / Activity SDK once the server is awake
+  useEffect(() => {
+    if (!serverReady) return;
     let cancelled = false;
     getDiscordStatus().then(async (status) => {
       if (cancelled) return;
@@ -104,7 +160,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [serverReady]);
 
   // Live multiplayer state (NO sign-in required!)
   const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[]>([]);
@@ -145,7 +201,7 @@ export default function App() {
 
   // Poll public rooms list on Home screen (no login required!)
   useEffect(() => {
-    if (screen !== 'home') return;
+    if (screen !== 'home' || !serverReady) return;
     let cancelled = false;
     const load = () => {
       listPublicRooms()
@@ -160,7 +216,7 @@ export default function App() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [screen]);
+  }, [screen, serverReady]);
 
   // Subscribe to live room SSE stream
   useEffect(() => {
@@ -1385,6 +1441,16 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {showWake && !serverReady && !wakeDismissed && (
+        <WakeScreen
+          elapsedSec={wakeElapsed}
+          onPlayOffline={() => {
+            setWakeDismissed(true);
+            startDemo();
+          }}
+        />
       )}
 
       {tieState && (
